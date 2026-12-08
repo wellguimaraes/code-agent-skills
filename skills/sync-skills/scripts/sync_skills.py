@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Reconcile ~/.agents/skills (canonical) with agent skill dirs (Cursor, Claude, Codex, Command Code).
+"""Reconcile ~/.agents/skills (canonical) with agent skill dirs (Cursor, Claude, Codex, Command Code, Antigravity).
 
 Mechanical cases are fixed automatically:
   - unique real dirs are moved into the canonical dir and symlinked back
@@ -25,6 +25,7 @@ AGENT_DIRS = [
     os.path.join(HOME, ".codex", "skills"),
     os.path.join(HOME, ".claude", "skills"),
     os.path.join(HOME, ".commandcode", "skills"),
+    os.path.join(HOME, ".gemini", "config", "skills"),  # Antigravity (agy)
 ]
 SKIP = {".system"}  # agent-owned extras, never touch
 LOCK = os.path.join(HOME, ".agents", ".skill-lock.json")

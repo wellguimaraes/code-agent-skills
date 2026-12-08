@@ -14,6 +14,7 @@ never touched):
 - `~/.codex/skills/`
 - `~/.claude/skills/`
 - `~/.commandcode/skills/` (Command Code global skills)
+- `~/.gemini/config/skills/` (Antigravity / `agy` global skills)
 
 Command Code also supports project skills at `.commandcode/skills/`; this
 script only syncs the **global** `~/.commandcode/skills/` tree. Copy or
