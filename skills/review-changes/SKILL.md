@@ -67,11 +67,15 @@ writes (another form, a document, an import, a report), find those readers
 and writers and compare their format with the change. A shared value must
 mean the same thing in each of them. Some traps to look for:
 
-- A calendar day stored as an instant. Each writer saves midnight in some
-  time zone, and each reader picks a day in its own. Trace the value from
+- A calendar day stored as an instant. Do not assume that each writer saves
+  midnight. Read each writer's code down to the library component, because
+  a date picker can keep the time of day of the click. Trace the value from
   every writer to every reader. Run the tests with `TZ` set to a zone west
   of UTC and to a zone east of UTC. A fixture that uses "local midnight"
   hides the bug in the zone the tests run in.
+- A value that the change reads into a simpler form and writes back. If the
+  user does not change it, the save must write the stored value unchanged.
+  If it does not, an edit of a different field changes this value.
 - A label made from a stored code by a string transform, such as title
   case. Check the transform against every real code: acronyms and
   misspelled codes break it. A label map fixes it.
