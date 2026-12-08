@@ -2,8 +2,8 @@
 name: review-changes
 description: >-
   Review actual code changes (working tree, branch, or PR) for mistakes,
-  simplification, and optimization opportunities, and check whether each
-  added test earns its keep or a code comment would do. Then patch clear
+  misplaced code, simplification, and optimization opportunities. Check whether
+  each added test earns its keep or a code comment would do. Then patch clear
   fixes into the code. Use when the user asks to review the changes, review
   the diff, review what you just did, check the implementation, or tighten
   the changes before commit or PR.
@@ -11,8 +11,8 @@ description: >-
 
 # Review changes
 
-Review the actual changes: **check for mistakes, simplification and
-optimization opportunities**. Then patch clear mistakes and simplifications
+Review the diff for mistakes, misplaced code, and opportunities to simplify
+or optimize it. Then patch clear mistakes and simplifications
 into the code. Do not add features.
 
 ## Workflow
@@ -62,9 +62,67 @@ Keep axes separate so one does not mask another.
 callers do not expect, misuse of existing APIs, missing parts of the request,
 conventions the repo follows that the change breaks.
 
+When the change reads or writes a value that other code also reads or
+writes (another form, a document, an import, a report), find those readers
+and writers and compare their format with the change. A shared value must
+mean the same thing in each of them. Some traps to look for:
+
+- A calendar day stored as an instant. Each writer saves midnight in some
+  time zone, and each reader picks a day in its own. Trace the value from
+  every writer to every reader. Run the tests with `TZ` set to a zone west
+  of UTC and to a zone east of UTC. A fixture that uses "local midnight"
+  hides the bug in the zone the tests run in.
+- A label made from a stored code by a string transform, such as title
+  case. Check the transform against every real code: acronyms and
+  misspelled codes break it. A label map fixes it.
+- Fields of the same kind that behave differently, for example one field
+  shows capitals while the user types and the next one does not.
+
+Also find where the compiler stops checking the change, because a type error
+there is not reported:
+
+- A value from an untyped module (JavaScript, `any`) that flows into a typed
+  result. Give the function an explicit type, or use `satisfies`.
+- A computed key on a union (`{ [field]: value }`), which widens to an index
+  signature. Pass `value` and `onChange` instead.
+- An exported function or action without a return type, or an `as` cast that
+  a typed helper (`omit`, `pick`) or `satisfies` can replace.
+- One concept with two "empty" values in related types (`''` in one, `null`
+  in the other).
+
+When the diff changes generated files, trace their hunks to the intended
+source change. Flag unrelated changes pulled in by regeneration. When it
+changes database access, trace which operations each role needs and compare
+the grants on a similar resource. If the role's purpose is unclear, report
+the open question before proposing broader access.
+
+**Placement and dependencies**
+
+- For each new or moved file, and each helper the diff adds, exports, or
+  reuses from another layer, identify its responsibility and production
+  callers. Read the folder's instructions and comparable files to establish
+  what belongs there.
+- Check what each caller now imports. For example, a formatter used only by
+  a mapper can live beside it. If save logic also imports a business rule
+  from that mapper folder, find the domain module that owns the rule and
+  that both callers can depend on. Apply the same check when one file mixes
+  responsibilities or a move would introduce an import cycle.
+- Prefer the narrowest existing home that serves the callers. A rule used by
+  several layers of one feature can still belong to that feature. Check package
+  entry points and re-exports before making a helper private. If tests are
+  its only external callers, see whether they can exercise the same failure
+  through the supported entry point.
+
 **Simplification** — extra files, extra abstractions, wrappers with one
 caller, speculative options or generality, code that re-does what an existing
 helper already does, dead code, leftover debug output.
+
+To find a rule that already exists, search by its logic, not only by its
+name: grep for a distinctive expression of the new code. For each new file,
+open the matching file of a sibling feature. A near copy (a delete dialog,
+a save builder, a permission check) is a candidate for one shared helper.
+If the shared helper touches code outside the change, suggest it and do not
+apply it.
 
 **Optimization** — cheaper path to the *same* outcome (reuse, fewer hops,
 fewer passes, smaller surface). Not premature performance work (caches,
@@ -95,9 +153,12 @@ Done when: each axis (and each added test) has been checked with evidence.
 
 ### 4. Report findings
 
-Report in this order: Mistakes, Simplification, Optimization, Tests vs comment.
+Report in this order: Mistakes, Placement and dependencies, Simplification,
+Optimization, Tests vs comment.
 Each finding needs evidence (file:line or quoted diff line) and says whether
-you will **apply** it or only **suggest** it. Empty axes say so in one line.
+you will **apply** it or only **suggest** it. For a move, name the proposed
+owner and the caller or folder convention that supports it. Empty axes say
+so in one line.
 
 Done when: the user can see what you found and what you will patch vs suggest.
 
@@ -105,8 +166,9 @@ Done when: the user can see what you found and what you will patch vs suggest.
 
 Edit the working tree:
 
-- **Apply**: bugs with a clear fix, dead code and debug leftovers, reuse of
-  existing helpers, collapsing needless wrappers or files, and tests that fail
+- **Apply**: bugs with a clear fix, internal moves with a clear owner and
+  compatible imports, dead code and debug leftovers, reuse of existing
+  helpers, collapsing needless wrappers or files, and tests that fail
   the tests-vs-comment check (remove them; add a comment at the relevant code
   when the why is not obvious).
 - **Suggest only**: fixes that change the approach or public API, add infra or
