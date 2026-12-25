@@ -19,6 +19,7 @@ npx skills add wellguimaraes/code-agent-skills --skill cleanup-branches
 | `cleanup-branches` | Delete local git branches and their worktrees whose GitHub PRs are already merged, with a dry-run first. |
 | `co-review` | Agent-paired code review: a fresh agent reads the diff, briefs the reviewer, walks through the implementation with code as proof, and reconciles findings against the reviewer's pre-registered suspicions. |
 | `multi-commit` | Split a dirty working tree into focused conventional commits authored as the user, with no agent signature. |
+| `new-project` | Start a new project from an idea: folder in ~/dev/wellguimaraes, git, private GitHub repo, Floripa Code project, then hand the task to a new thread on the model you name. |
 | `pr-my-way` | Create a GitHub pull request with gh, with a conventional-commit title, a simple-English body with Why first, and one show-me visual. |
 | `review-changes` | Review actual code changes for mistakes, misplaced code, simplification, and optimization opportunities, check added tests against a plain comment, then patch clear fixes into the working tree. |
 | `review-plan` | Review a plan for mistakes, simplification, and optimization opportunities, then patch the plan without implementing it. |
